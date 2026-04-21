@@ -66,6 +66,9 @@ _CAMPAIGNS = [
     {"id":"CR-0039","name":"LHDN Tax Penalty Campaign","icon":"🏛","color":"var(--orange)","variants":11,"firstSeen":"31 days ago","targeting":"Malaysian taxpayers, April–May peak","evolution":"Now including QR code redirect","timeline":[2,3,5,8,11,9,7,6,4,3,8,12,10,7,5],"status":"active","statusColor":"var(--orange)","desc":"Government impersonation campaign exploiting tax filing season. High activity in April. Now including QR codes to bypass URL scanners."},
     {"id":"CR-0051","name":"Touch n Go Reload Scam","icon":"💳","color":"var(--purple)","variants":8,"firstSeen":"6 days ago","targeting":"TNG eWallet users, urban Malaysia","evolution":"New — fingerprint still forming","timeline":[0,0,2,5,8,10,12,15,18,14,11,9,13,16,19],"status":"new","statusColor":"var(--accent)","desc":"Emerging campaign targeting Touch n Go users. Uses fake reload bonus offers. Still in early phase — template evolving rapidly."},
     {"id":"CR-0033","name":"Prize & Lottery Blast","icon":"🎁","color":"var(--yellow)","variants":19,"firstSeen":"47 days ago","targeting":"General public, 35–65 age group","evolution":"Template stable — rotating sender domains","timeline":[8,12,15,18,14,11,9,7,5,8,12,14,16,13,11],"status":"active","statusColor":"var(--orange)","desc":"Long-running mass campaign using lottery and prize themes. Template is stable but rotates sender domains every 3 days."},
+    {"id":"CR-0061","name":"Telegram/WhatsApp Investment Scam","icon":"📱","color":"var(--teal)","variants":5,"firstSeen":"2 days ago","targeting":"Malaysian investors, crypto traders","evolution":"New — uses forex/passive income keywords","timeline":[0,0,0,2,6,8,12,15,18,14,11,9,8,12,16],"status":"new","statusColor":"var(--accent)","desc":"Emerging campaign using Telegram/WhatsApp to promote fake high-return forex and crypto investment opportunities."},
+    {"id":"CR-0062","name":"PDRM Police Impersonation","icon":"👮","color":"var(--blue)","variants":4,"firstSeen":"3 days ago","targeting":"Malaysian public, Cantonese speakers","evolution":"New — uses kes jenayah/warrant tangkap","timeline":[0,0,0,1,4,7,10,14,16,12,9,7,6,8,11],"status":"new","statusColor":"var(--accent)","desc":"Police impersonation scam threatening victims with fake crime cases (kes jenayah) and arrest warrants."},
+    {"id":"CR-0063","name":"eWallet Phishing","icon":"💰","color":"var(--green)","variants":6,"firstSeen":"5 days ago","targeting":"eWallet users, urban Malaysia","evolution":"Fake reload offers for Boost/GrabPay/ShopeePay","timeline":[0,1,3,6,9,12,15,18,20,16,13,10,8,11,14],"status":"active","statusColor":"var(--teal)","desc":"Phishing campaign offering fake eWallet reloads via Boost, GrabPay, and ShopeePay."},
 ]
 
 _PERSONAS = [
@@ -75,12 +78,16 @@ _PERSONAS = [
     {"id":"SCP-019","name":"The Corporate","avatar":"💼","avatarBg":"var(--teal-dim)","avatarBorder":"rgba(13,148,136,.3)","campaigns":1,"firstSeen":"Mar 2024","traits":["Professional tone","No typos — high literacy","Always refers to \"urgent payment\"","Uses real company names","Operates business hours only"],"targeting":["Finance teams","HR departments"],"targetBg":"var(--teal-dim)","targetBorder":"rgba(13,148,136,.2)","targetColor":"var(--teal)","prediction":"Specializes in BEC. Likely escalating to larger organizations.","risk":"HIGH"},
     {"id":"SCP-022","name":"The Gov Official","avatar":"🏛","avatarBg":"var(--accent-dim)","avatarBorder":"rgba(29,78,216,.3)","campaigns":2,"firstSeen":"Dec 2023","traits":["Uses official-sounding language","References specific act numbers","Always threatens legal action","Provides fake case numbers","Malay language preferred"],"targeting":["LHDN taxpayers","JPJ users"],"targetBg":"var(--accent-dim)","targetBorder":"rgba(29,78,216,.2)","targetColor":"var(--accent)","prediction":"Tax season activity expected to spike in coming weeks","risk":"HIGH"},
     {"id":"SCP-028","name":"The Parcel Hunter","avatar":"📦","avatarBg":"var(--yellow-dim)","avatarBorder":"rgba(202,138,4,.3)","campaigns":1,"firstSeen":"Mar 2024","traits":["Mentions tracking numbers","Fake PosLaju/GDex branding","Requests RM 2–5 \"clearance fee\"","Short messages only","Uses URL shorteners exclusively"],"targeting":["Online shoppers","PosLaju users"],"targetBg":"var(--yellow-dim)","targetBorder":"rgba(202,138,4,.2)","targetColor":"var(--yellow)","prediction":"Low activity currently. Template unchanged for 2 weeks.","risk":"LOW"},
+    {"id":"SCP-023","name":"The Investment Promoter","avatar":"📈","avatarBg":"var(--teal-dim)","avatarBorder":"rgba(13,148,136,.3)","campaigns":1,"firstSeen":"Apr 2026","traits":["Uses 'high return' and 'passive income'","Mentions forex and crypto","References Telegram/Signal groups","Promises guaranteed returns","Operates evenings UTC+8"],"targeting":["Malaysian investors","Crypto traders"],"targetBg":"var(--teal-dim)","targetBorder":"rgba(13,148,136,.2)","targetColor":"var(--teal)","prediction":"Growing rapidly via social media","risk":"HIGH"},
+    {"id":"SCP-024","name":"The Cop","avatar":"👮","avatarBg":"var(--blue-dim)","avatarBorder":"rgba(29,78,216,.3)","campaigns":1,"firstSeen":"Apr 2026","traits":["Uses Malay terms: kes jenayah, warrant tangkap","Threatens fake case numbers","References PDRM/Polis/Interpol","Creates urgency with arrest threats","May add 'blacklist' claim"],"targeting":["General public","Cantonese speakers"],"targetBg":"var(--blue-dim)","targetBorder":"rgba(29,78,216,.2)","targetColor":"var(--blue)","prediction":"Tax season weaponization expected","risk":"HIGH"},
+    {"id":"SCP-025","name":"The eWallet Giver","avatar":"🎁","avatarBg":"var(--green-dim)","avatarBorder":"rgba(34,197,94,.3)","campaigns":1,"firstSeen":"Apr 2026","traits":["Offers free credit boost","Mentions Boost/GrabPay/ShopeePay","Uses 'reload bonus' and 'claim reward'","Short urgency messages","Links to phishing sites"],"targeting":["eWallet users","Urban Malaysians"],"targetBg":"var(--green-dim)","targetBorder":"rgba(34,197,94,.2)","targetColor":"var(--green)","prediction":"Peak activity during promo periods","risk":"MEDIUM"},
 ]
 
 # Feed icon mapping by campaign / channel
 _FEED_ICONS = {
     "CR-0047": "🏦", "CR-0039": "🏛", "CR-0033": "🎁",
-    "CR-0051": "💳", "email": "📧", "url": "🔗", "message": "💬",
+    "CR-0051": "💳", "CR-0061": "📱", "CR-0062": "👮", "CR-0063": "💰",
+    "email": "📧", "url": "🔗", "message": "💬",
 }
 _VERDICT_COLOR = {
     "scam":       "var(--red)",
@@ -173,6 +180,7 @@ def analyze_endpoint(request: Request, body: AnalyzeRequest):
             text      = body.input,
             channel   = body.type,
             vt_api_key= settings.vt_api_key,
+            settings  = body.settings.model_dump() if body.settings else None,
         )
     except Exception as exc:
         logger.error("Analysis error: %s", exc, exc_info=True)

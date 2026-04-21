@@ -79,6 +79,9 @@ _CAMPAIGN_PATTERNS = [
     ("CR-0039", re.compile(r"lhdn|cukai|bayar|akta\s+cukai", re.I)),
     ("CR-0051", re.compile(r"touch\s*n\s*go|tng.*ewallet|ewallet.*reload", re.I)),
     ("CR-0033", re.compile(r"congratulations|prize|rm\s*50[,.]?000|winner", re.I)),
+    ("CR-0061", re.compile(r"telegram|whatsapp|signal|forex|passive.?income|high.?return|trading.?signal|crypto|bitcoin|investment.?platform", re.I)),
+    ("CR-0062", re.compile(r"kes.?jenayah|warrant.?tangkap|polis|pdr.?m|blacklist|interpol|case.?number|tembangan|jenayah|anda.?dikehendaki", re.I)),
+    ("CR-0063", re.compile(r"boost|grabpay|shopee.?pay|ewallet.?reload|topup|free.?credit|claim.?reward|verify.?account|reload.?bonus", re.I)),
 ]
 
 
@@ -99,6 +102,9 @@ _PERSONA_RULES = [
     ("SCP-003", re.compile(r"acoount|immediate\s+action\s+required", re.I)),
     ("SCP-022", re.compile(r"lhdn|akta|seksyen|kes\s*:", re.I)),
     ("SCP-012", re.compile(r"congratulations!!!|rm\s*50[,.]?000|do\s+not\s+tell", re.I)),
+    ("SCP-023", re.compile(r"telegram|whatsapp|signal|forex|passive.?income|high.?return|trading.?signal", re.I)),
+    ("SCP-024", re.compile(r"kes.?jenayah|warrant.?tangkap|polis|pdr.?m|blacklist|interpol|case.?number|tembangan", re.I)),
+    ("SCP-025", re.compile(r"boost|grabpay|shopee.?pay|ewallet.?reload|topup|free.?credit|claim.?reward", re.I)),
 ]
 
 
@@ -153,11 +159,24 @@ def layer_status() -> dict[str, bool]:
 # ---------------------------------------------------------------------------
 # Main analysis function
 # ---------------------------------------------------------------------------
-def analyze(text: str, channel: str, vt_api_key: str = "") -> AnalyzeResponse:
+def analyze(text: str, channel: str, vt_api_key: str = "",
+           settings: Optional[dict] = None) -> AnalyzeResponse:
     """
     Run the full cascade and return a structured API response,
     enriched with campaign ID, persona ID, and optional VT results.
     """
+    s = settings or {}
+    custom_vt_key = s.get("vt_api_key")
+    effective_vt_key = custom_vt_key if custom_vt_key else vt_api_key
+    logger.info("VT check - custom_key: %s, server_key: %s, effective_key_exists: %s",
+                "provided" if custom_vt_key else "none",
+                "provided" if vt_api_key else "none",
+                bool(effective_vt_key))
+    use_vt = s.get("vt_auto", True)
+    use_vt_boost = s.get("vt_boost", True)
+    use_campaign_fp = s.get("campaign_fp", True)
+    use_persona_match = s.get("persona_match", True)
+
     brain = get_brain()
 
     if channel == "email":
@@ -172,18 +191,19 @@ def analyze(text: str, channel: str, vt_api_key: str = "") -> AnalyzeResponse:
     matched_patterns = _build_matched_patterns(rule_result.matched)
     matched_labels   = [p.label for p in matched_patterns]
 
-    # Extract URLs for VT check
-    urls_found = list(dict.fromkeys(_URL_RE.findall(text)))[:10]
+    # Extract URLs for VT check (respects settings)
+    urls_found = list(dict.fromkeys(_URL_RE.findall(text)))[:10] if use_vt else []
 
-    # VirusTotal — only check URLs for suspicious content (score > 30)
+    # VirusTotal — check URLs when found and vt_auto enabled (always, regardless of score)
     vt_results: list[VTResult] = []
-    if urls_found and result.score > 30:
-        vt_results = _check_vt(urls_found[:2], vt_api_key)
+    if urls_found:
+        logger.info("Found %d URLs, running VT check...", len(urls_found))
+        vt_results = _check_vt(urls_found[:2], effective_vt_key)
 
-    # Boost score if VT flagged a URL
+    # Boost score if VT flagged a URL (respects settings)
     final_score = result.score
     vt_mal_count = sum(1 for r in vt_results if r.mal >= 3)
-    if vt_mal_count:
+    if vt_mal_count and use_vt_boost:
         final_score = min(final_score + 15 * vt_mal_count, 100)
 
     # Recalculate verdict if score was boosted
@@ -194,8 +214,8 @@ def analyze(text: str, channel: str, vt_api_key: str = "") -> AnalyzeResponse:
         elif final_score <= 80: verdict_key = "high_risk"
         else:                   verdict_key = "scam"
 
-    campaign_id = match_campaign(text, final_score)
-    persona_id  = match_persona(text, matched_labels)
+    campaign_id = match_campaign(text, final_score) if use_campaign_fp else None
+    persona_id  = match_persona(text, matched_labels) if use_persona_match else None
 
     return AnalyzeResponse(
         analysis_id      = result.analysis_id,

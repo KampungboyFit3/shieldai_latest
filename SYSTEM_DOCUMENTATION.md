@@ -44,12 +44,13 @@ ShieldAI is a **real-time fraud and scam detection platform** purpose-built for 
 |---|---|
 | Input types | SMS, email, URL, chat messages |
 | Detection layers | Rule engine + XGBoost ML + TinyBERT NLP |
-| Threat enrichment | VirusTotal URL reputation (72 AV engines) |
-| Campaign tracking | 4 active Malaysian scam campaigns identified |
-| Persona profiling | 6 scammer behavioral archetypes tracked |
+| Threat enrichment | VirusTotal URL reputation (95 AV engines) |
+| Campaign tracking | 7 active Malaysian scam campaigns identified |
+| Persona profiling | 9 scammer behavioral archetypes tracked |
+| User-configurable VT | Users can set own VT API key in Settings |
 | Response time | ~1ms (rule-only) to ~300ms (full cascade) |
 | Deployment | Docker container, production-ready |
-| Persistence | SQLite with WAL mode, survives restarts |
+| Persistence | SQLite with WAL mode, persists analysis history |
 | Dashboard | Real-time KPIs, 24h chart, live threat feed |
 
 ---
@@ -440,6 +441,16 @@ Results are cached as JSON files in `/app/data/vt_cache/` with a 24-hour TTL. Th
 - VT API quota is preserved for novel URLs
 - Cache survives container restarts (mounted as Docker named volume)
 
+### User-Provided VT API Key
+
+Users can configure their own VirusTotal API key in the Settings page. The priority order is:
+
+1. **User-provided key** (from browser Settings → localStorage)
+2. **Server key** (from `.env` → `VT_API_KEY` configuration)
+3. **Demo mode** (fallback if neither key is available)
+
+This allows organizations to use their own VT subscription while also enabling users to test with personal keys.
+
 ### Fallback (no API key)
 
 If no API key is configured, `_demo_result(url)` returns a plausible heuristic result based on URL characteristics (raw IPs, shorteners, suspicious TLDs, known typosquats). The UI renders identically — tagged as `source: "demo"`.
@@ -460,6 +471,9 @@ Four known Malaysian scam campaigns are tracked using server-side regex matching
 | CR-0039 | LHDN Tax Penalty Campaign | `lhdn`, `cukai`, `bayar`, `akta cukai` |
 | CR-0051 | Touch n Go Reload Scam | `touch n go`, `tng ewallet`, `ewallet reload` |
 | CR-0033 | Prize & Lottery Blast | `congratulations`, `prize`, `RM 50,000`, `winner` |
+| CR-0061 | Telegram/WhatsApp Investment Scam | `telegram`, `whatsapp`, `forex`, `passive income`, `high return`, `crypto`, `bitcoin` |
+| CR-0062 | PDRM Police Impersonation | `kes jenayah`, `warrant tangkap`, `polis`, `PDRM`, `blacklist`, `interpol`, `case number` |
+| CR-0063 | eWallet Phishing | `boost`, `grabpay`, `shopee pay`, `ewallet reload`, `topup`, `free credit`, `claim reward` |
 
 Every analysis above score 40 is tested against all campaign patterns. If matched, the `campaign_id` is stored in the database. The Campaigns dashboard tab shows **live attack counts** from the database — these are not mock numbers.
 
@@ -474,6 +488,9 @@ Scammer personas represent behavioral archetypes that persist across multiple ca
 | SCP-012 | The Prize Caller | "Congratulations!!!", "RM 50,000", weekend operator |
 | SCP-019 | The Corporate | Professional tone, no typos, "urgent payment", BEC specialist |
 | SCP-022 | The Gov Official | References act numbers, fake case numbers, Malay language |
+| SCP-023 | The Investment Promoter | "High return", "passive income", forex/crypto, Telegram/Signal groups |
+| SCP-024 | The Cop | Malay terms (kes jenayah, warrant tangkap), fake case numbers, PDRM/Polis |
+| SCP-025 | The eWallet Giver | "Free credit", Boost/GrabPay/ShopeePay, "reload bonus", "claim reward" |
 | SCP-028 | The Parcel Hunter | Tracking numbers, fake PosLaju/GDex, "RM 2–5 clearance fee" |
 
 Persona matching uses a combination of regex patterns and matched-label heuristics. For example, SCP-003 is flagged if bank impersonation labels are present alongside the "acoount" typo signature.
@@ -518,6 +535,27 @@ The primary endpoint. Runs the full detection cascade.
 |---|---|---|---|
 | `input` | string | 2–10,000 chars | The text to analyze |
 | `type` | string | `text`, `email`, `url` | Channel type |
+| `settings` | object | optional | Client settings (see below) |
+
+**Optional settings object:**
+```json
+{
+  "vt_api_key": "your-vt-api-key",
+  "vt_auto": true,
+  "vt_boost": true,
+  "campaign_fp": true,
+  "persona_match": true,
+  "psychology": true
+}
+```
+
+| Setting | Type | Default | Description |
+|---|---|---|---|
+| `vt_api_key` | string | (server key) | Use your own VirusTotal API key |
+| `vt_auto` | bool | true | Enable VT URL checking |
+| `vt_boost` | bool | true | Boost score on VT malicious detection |
+| `campaign_fp` | bool | true | Enable campaign fingerprinting |
+| `persona_match` | bool | true | Enable persona matching |
 
 **Response (200 OK):**
 ```json
@@ -551,8 +589,8 @@ The primary endpoint. Runs the full detection cascade.
       "url": "http://1.2.3.4/login",
       "mal": 14,
       "sus": 3,
-      "cln": 52,
-      "total": 72,
+      "cln": 78,
+      "total": 95,
       "engines": [
         { "n": "Google Safe Browsing", "r": "phishing" },
         { "n": "Kaspersky", "r": "malicious" }
@@ -975,7 +1013,7 @@ docker exec -it shieldai python -m brain.training --skip-nlp
 | In-memory rate limiter | Resets on restart; not shared across replicas | Acceptable for single-container deployment; use Redis for multi-node |
 | VT free tier = 4 req/min | Only 2 URLs checked per analysis, with rate limiting | Upgrade to VT Premium for bulk scanning |
 | English/Malay only | Does not detect Mandarin or Tamil scam content | Collect multilingual training data; use multilingual BERT variant |
-| Static campaign/persona definitions | New campaigns require code changes | Build admin UI for adding campaign patterns without deployment |
+| Campaign patterns in code | New campaigns require code changes | Update campaign regex in `api/detector.py` and persona details in `api/main.py` |
 
 ### Roadmap
 

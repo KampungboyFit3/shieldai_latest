@@ -16,9 +16,25 @@ _MIN_INPUT_LEN = 2
 
 # ── Request ──────────────────────────────────────────────────────────────────
 
+class AnalyzeSettings(BaseModel):
+    vt_api_key: Optional[str] = None
+    vt_auto: bool = True
+    vt_hash: bool = True
+    vt_boost: bool = True
+    campaign_fp: bool = True
+    persona_match: bool = True
+    psychology: bool = True
+    block_thresh: int = 60
+    rule_exit: int = 88
+    layer_rule: bool = True
+    layer_ml: bool = True
+    layer_nlp: bool = True
+
+
 class AnalyzeRequest(BaseModel):
     input: str
     type: Literal["text", "email", "url"] = "text"
+    settings: Optional[AnalyzeSettings] = None
 
     @field_validator("input")
     @classmethod
